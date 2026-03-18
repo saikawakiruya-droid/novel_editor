@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# 環境変数（Supabase接続情報などを含むため必ず除外）
+.env
+.env.*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
