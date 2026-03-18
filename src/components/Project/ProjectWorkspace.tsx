@@ -6,6 +6,7 @@ import { TextView } from './TextView/TextView'
 import { PlotView } from './PlotView/PlotView'
 import { CompareView } from './CompareView/CompareView'
 import { DraftView } from './DraftView/DraftView'
+import { CharacterView } from './CharacterView/CharacterView'
 
 const TABS: { mode: ViewMode; label: string }[] = [
   { mode: 'text', label: '本文' },
@@ -81,19 +82,9 @@ export function ProjectWorkspace({ projectId, onBack }: Props) {
         {view === 'draft' && (
           <DraftView projectId={projectId} initialBlockId={draftTargetBlockId} />
         )}
-        {view === 'character' && (
-          <Stub label="キャラクタービュー" phase="Phase 7" />
-        )}
+        {view === 'character' && <CharacterView projectId={projectId} />}
       </div>
     </div>
   )
 }
 
-function Stub({ label, phase }: { label: string; phase: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center h-full text-gray-400">
-      <p className="text-base font-medium">{label}</p>
-      <p className="text-sm mt-1">{phase} で実装予定</p>
-    </div>
-  )
-}
