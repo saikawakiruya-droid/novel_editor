@@ -1,13 +1,15 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import type { DraftBlock } from '../types'
 import { generateId } from '../lib/id'
+import { supabase } from '../lib/supabase'
+import { logError } from '../lib/db'
 import { useBlockStore } from './useBlockStore'
 
 interface DraftState {
   drafts: DraftBlock[]
 
-  // 新規草稿（初版）を作成
+  load: () => Promise<void>
+
   createDraft: (
     textBlockId: string,
     content: string,
@@ -16,114 +18,125 @@ interface DraftState {
     note?: string
   ) => string
 
-  // 同ブロック・同範囲に新バージョンを追加
   addVersion: (textBlockId: string, content: string, note?: string) => string
-
-  // バージョンを採用（ブロック本文に反映）
   adoptVersion: (draftId: string) => void
-
-  // 草稿を削除（論理削除ではなく完全削除）
   deleteDraft: (draftId: string) => void
-
-  // メモを更新
   updateNote: (draftId: string, note: string) => void
 
-  // セレクタ
   getBlockDrafts: (textBlockId: string) => DraftBlock[]
   hasAnyDraft: (textBlockId: string) => boolean
   getActiveDraft: (textBlockId: string) => DraftBlock | undefined
 }
 
-export const useDraftStore = create<DraftState>()(
-  persist(
-    (set, get) => ({
-      drafts: [],
+export const useDraftStore = create<DraftState>()((set, get) => ({
+  drafts: [],
 
-      createDraft: (textBlockId, content, rangeStart = null, rangeEnd = null, note) => {
-        const id = generateId()
-        const existing = get().drafts.filter(d => d.text_block_id === textBlockId)
-        const nextVersion = existing.length === 0 ? 1 : Math.max(...existing.map(d => d.version)) + 1
+  load: async () => {
+    const { data } = await supabase.from('draft_blocks').select('*')
+    set({ drafts: (data ?? []) as DraftBlock[] })
+  },
 
-        set(state => ({
-          // 既存の active を解除して新版を active に
-          drafts: [
-            ...state.drafts.map(d =>
-              d.text_block_id === textBlockId ? { ...d, is_active: false } : d
-            ),
-            {
-              id,
-              text_block_id: textBlockId,
-              version: nextVersion,
-              content,
-              range_start: rangeStart,
-              range_end: rangeEnd,
-              is_active: true,
-              note: note ?? null,
-              created_at: new Date().toISOString(),
-            },
-          ],
-        }))
-        return id
-      },
+  createDraft: (textBlockId, content, rangeStart = null, rangeEnd = null, note) => {
+    const id = generateId()
+    const existing = get().drafts.filter(d => d.text_block_id === textBlockId)
+    const nextVersion = existing.length === 0 ? 1 : Math.max(...existing.map(d => d.version)) + 1
+    const draft: DraftBlock = {
+      id,
+      text_block_id: textBlockId,
+      version: nextVersion,
+      content,
+      range_start: rangeStart,
+      range_end: rangeEnd,
+      is_active: true,
+      note: note ?? null,
+      created_at: new Date().toISOString(),
+    }
 
-      addVersion: (textBlockId, content, note) => {
-        return get().createDraft(textBlockId, content, null, null, note)
-      },
+    set(state => ({
+      drafts: [
+        ...state.drafts.map(d =>
+          d.text_block_id === textBlockId ? { ...d, is_active: false } : d
+        ),
+        draft,
+      ],
+    }))
 
-      adoptVersion: (draftId) => {
-        const { drafts } = get()
-        const draft = drafts.find(d => d.id === draftId)
-        if (!draft) return
+    // 既存の is_active を false に、新版を insert
+    supabase.from('draft_blocks')
+      .update({ is_active: false })
+      .eq('text_block_id', textBlockId)
+      .then(({ error }) => { if (error) logError('createDraft/deactivate', error) })
+    supabase.from('draft_blocks').insert(draft)
+      .then(({ error }) => { if (error) logError('createDraft/insert', error) })
 
-        const { updateBlock, blocks } = useBlockStore.getState()
-        const block = blocks.find(b => b.id === draft.text_block_id)
-        if (!block) return
+    return id
+  },
 
-        let newContent: string
-        if (draft.range_start !== null && draft.range_end !== null) {
-          // 範囲指定あり → 該当範囲だけ置換
-          newContent =
-            block.content.slice(0, draft.range_start) +
-            draft.content +
-            block.content.slice(draft.range_end)
-        } else {
-          // 全体置換
-          newContent = draft.content
-        }
+  addVersion: (textBlockId, content, note) => {
+    return get().createDraft(textBlockId, content, null, null, note)
+  },
 
-        updateBlock(block.id, { content: newContent })
+  adoptVersion: (draftId) => {
+    const { drafts } = get()
+    const draft = drafts.find(d => d.id === draftId)
+    if (!draft) return
 
-        // この草稿を active に、他を非 active に
-        set(state => ({
-          drafts: state.drafts.map(d =>
-            d.text_block_id === draft.text_block_id
-              ? { ...d, is_active: d.id === draftId }
-              : d
-          ),
-        }))
-      },
+    const { updateBlock, blocks } = useBlockStore.getState()
+    const block = blocks.find(b => b.id === draft.text_block_id)
+    if (!block) return
 
-      deleteDraft: (draftId) => {
-        set(state => ({ drafts: state.drafts.filter(d => d.id !== draftId) }))
-      },
+    let newContent: string
+    if (draft.range_start !== null && draft.range_end !== null) {
+      newContent =
+        block.content.slice(0, draft.range_start) +
+        draft.content +
+        block.content.slice(draft.range_end)
+    } else {
+      newContent = draft.content
+    }
 
-      updateNote: (draftId, note) => {
-        set(state => ({
-          drafts: state.drafts.map(d => d.id === draftId ? { ...d, note } : d),
-        }))
-      },
+    updateBlock(block.id, { content: newContent })
 
-      getBlockDrafts: (textBlockId) =>
-        get().drafts
-          .filter(d => d.text_block_id === textBlockId)
-          .sort((a, b) => a.version - b.version),
+    set(state => ({
+      drafts: state.drafts.map(d =>
+        d.text_block_id === draft.text_block_id
+          ? { ...d, is_active: d.id === draftId }
+          : d
+      ),
+    }))
 
-      hasAnyDraft: (textBlockId) =>
-        get().drafts.some(d => d.text_block_id === textBlockId),
+    supabase.from('draft_blocks')
+      .update({ is_active: false })
+      .eq('text_block_id', draft.text_block_id)
+      .then(({ error }) => { if (error) logError('adoptVersion/deactivate', error) })
+    supabase.from('draft_blocks')
+      .update({ is_active: true })
+      .eq('id', draftId)
+      .then(({ error }) => { if (error) logError('adoptVersion/activate', error) })
+  },
 
-      getActiveDraft: (textBlockId) =>
-        get().drafts.find(d => d.text_block_id === textBlockId && d.is_active),
-    }),
-    { name: 'novel_editor_drafts' }
-  )
-)
+  deleteDraft: (draftId) => {
+    set(state => ({ drafts: state.drafts.filter(d => d.id !== draftId) }))
+    supabase.from('draft_blocks').delete().eq('id', draftId)
+      .then(({ error }) => { if (error) logError('deleteDraft', error) })
+  },
+
+  updateNote: (draftId, note) => {
+    set(state => ({
+      drafts: state.drafts.map(d => d.id === draftId ? { ...d, note } : d),
+    }))
+    supabase.from('draft_blocks').update({ note }).eq('id', draftId)
+      .then(({ error }) => { if (error) logError('updateNote', error) })
+  },
+
+  getBlockDrafts: (textBlockId) =>
+    get().drafts
+      .filter(d => d.text_block_id === textBlockId)
+      .sort((a, b) => a.version - b.version),
+
+  hasAnyDraft: (textBlockId) =>
+    get().drafts.some(d => d.text_block_id === textBlockId),
+
+  getActiveDraft: (textBlockId) =>
+    get().drafts.find(d => d.text_block_id === textBlockId && d.is_active),
+}))

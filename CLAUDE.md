@@ -10,6 +10,8 @@
 | `progress.md` | 現在の進捗・ネクストアクション |
 | `ui_design.md` | 画面構成・遷移設計 |
 | `data_design.md` | データ構造・型定義 |
+| `docs/sql_reference.md` | 使用したSQLコマンド・オプション・機能の解説（学習用） |
+| `docs/linux_reference.md` | 使用したLinuxコマンド・オプション・機能の解説（学習用） |
 
 ---
 

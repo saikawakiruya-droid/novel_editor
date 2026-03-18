@@ -58,12 +58,12 @@ export function ProjectWorkspace({ projectId, onBack }: Props) {
         <span className="text-sm font-semibold text-gray-800 truncate">{project.title}</span>
       </div>
 
-      {/* タブバー */}
-      <div className="flex border-b border-gray-200 bg-white px-2 shrink-0">
+      {/* タブバー（スマホ: 横スクロール） */}
+      <div className="flex border-b border-gray-200 bg-white px-2 shrink-0 overflow-x-auto scrollbar-hide">
         {TABS.map(tab => (
           <button
             key={tab.mode}
-            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+            className={`px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               view === tab.mode
                 ? 'border-gray-800 text-gray-900'
                 : 'border-transparent text-gray-500 hover:text-gray-700'

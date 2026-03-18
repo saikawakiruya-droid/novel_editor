@@ -23,7 +23,8 @@ export function ImageView({ projectId }: Props) {
   const [uploading, setUploading] = useState(false)
   const [uploadCat, setUploadCat] = useState<ImageCategory>('character')
   const [uploadCaption, setUploadCaption] = useState('')
-  const [assignTarget, setAssignTarget] = useState<string | null>(null) // image id being assigned
+  const [assignTarget, setAssignTarget] = useState<string | null>(null)
+  const [sidePanelOpen, setSidePanelOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const images = getImages(projectId)
@@ -47,8 +48,18 @@ export function ImageView({ projectId }: Props) {
 
   return (
     <div className="flex h-full overflow-hidden">
-      {/* 左: アップロード + フィルタ */}
-      <div className="w-56 shrink-0 flex flex-col border-r border-gray-200 bg-white">
+      {/* スマホ: オーバーレイ */}
+      {sidePanelOpen && (
+        <div
+          className="fixed inset-0 z-10 bg-black/20 sm:hidden"
+          onClick={() => setSidePanelOpen(false)}
+        />
+      )}
+
+      {/* 左: アップロード + フィルタ（スマホ: 折りたたみ） */}
+      <div className={`shrink-0 flex flex-col border-r border-gray-200 bg-white transition-all duration-200 ${
+        sidePanelOpen ? 'w-56 z-20 relative' : 'w-0 overflow-hidden'
+      } sm:w-56`}>
         <div className="px-3 py-3 border-b border-gray-100">
           <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">画像ライブラリ</span>
         </div>
@@ -108,7 +119,7 @@ export function ImageView({ projectId }: Props) {
       </div>
 
       {/* 右: 画像グリッド */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-gray-50">
+      <div className="flex-1 flex flex-col overflow-hidden bg-gray-50 min-w-0">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-gray-400">
             <p className="text-sm">画像がありません</p>
@@ -116,6 +127,13 @@ export function ImageView({ projectId }: Props) {
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto p-5">
+            {/* スマホ: サイドパネルトグル */}
+            <button
+              className="sm:hidden mb-3 px-3 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-100"
+              onClick={() => setSidePanelOpen(v => !v)}
+            >
+              ☰ アップロード・フィルタ
+            </button>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
               {filtered.map(img => (
                 <div

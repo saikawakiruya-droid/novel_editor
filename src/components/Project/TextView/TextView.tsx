@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import {
   DndContext,
   closestCenter,
@@ -29,8 +29,9 @@ export function TextView({ projectId, onOpenDraft }: Props) {
   const { getScenes, getVisibleBlocks, addBlock, reorderBlocks, viewMode, setViewMode } = useBlockStore()
   const { getPlotBlocks, getLinkedTextBlockIds, addPlotBlock } = usePlotStore()
 
-  // プロット絞り込み（null = 絞り込みなし）
   const [focusPlotId, setFocusPlotId] = useState<string | null>(null)
+  const [scenePanelOpen, setScenePanelOpen] = useState(false)
+  const toggleScenePanel = useCallback(() => setScenePanelOpen(v => !v), [])
 
   const scenes = getScenes(projectId)
   const allVisibleBlocks = getVisibleBlocks(projectId)
@@ -61,15 +62,34 @@ export function TextView({ projectId, onOpenDraft }: Props) {
 
   return (
     <div className="flex h-full overflow-hidden">
-      {/* 左パネル: シーンフィルタ */}
-      <div className="w-44 shrink-0">
+      {/* 左パネル: シーンフィルタ（PC: 常時表示、スマホ: オーバーレイ） */}
+      <div className={`shrink-0 transition-all duration-200 ${
+        scenePanelOpen ? 'w-44' : 'w-0 overflow-hidden'
+      } sm:w-44`}>
         <ScenePanel projectId={projectId} />
       </div>
 
+      {/* スマホ用オーバーレイ（パネルが開いているとき背景を暗くしてタップで閉じる） */}
+      {scenePanelOpen && (
+        <div
+          className="fixed inset-0 z-10 bg-black/20 sm:hidden"
+          onClick={() => setScenePanelOpen(false)}
+        />
+      )}
+
       {/* 中央: エディタ */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* ツールバー */}
         <div className="flex items-center gap-2 px-4 py-2 bg-white border-b border-gray-200 shrink-0 flex-wrap">
+          {/* スマホ: シーンパネル トグル */}
+          <button
+            className="sm:hidden p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"
+            onClick={toggleScenePanel}
+            title="シーンパネル"
+          >
+            ☰
+          </button>
+
           {/* 編集/まとめ 切替 */}
           <div className="flex rounded-lg border border-gray-200 overflow-hidden text-xs">
             <button

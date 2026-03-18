@@ -1,7 +1,18 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Dashboard } from './components/Dashboard/Dashboard'
 import { ProjectList } from './components/ProjectList/ProjectList'
 import { ProjectWorkspace } from './components/Project/ProjectWorkspace'
+import { AuthPage } from './components/Auth/AuthPage'
+import { useAuthStore } from './store/useAuthStore'
+import { useToastStore } from './store/useToastStore'
+import { startRealtime, stopRealtime } from './lib/realtime'
+import { useProjectStore } from './store/useProjectStore'
+import { useStickyStore } from './store/useStickyStore'
+import { useBlockStore } from './store/useBlockStore'
+import { usePlotStore } from './store/usePlotStore'
+import { useDraftStore } from './store/useDraftStore'
+import { useCharacterStore } from './store/useCharacterStore'
+import { useImageStore } from './store/useImageStore'
 
 type Page =
   | { name: 'dashboard' }
@@ -9,8 +20,37 @@ type Page =
   | { name: 'project'; id: string }
 
 export default function App() {
+  const { user, loading, init, signOut } = useAuthStore()
+  const { toasts, removeToast } = useToastStore()
   const [page, setPage] = useState<Page>({ name: 'dashboard' })
   const [toast, setToast] = useState<string | null>(null)
+  const [dataLoading, setDataLoading] = useState(false)
+
+  useEffect(() => {
+    init()
+  }, [init])
+
+  // ログイン後に全データをロード＋リアルタイム開始
+  useEffect(() => {
+    if (!user) {
+      stopRealtime()
+      return
+    }
+    setDataLoading(true)
+    Promise.all([
+      useProjectStore.getState().load(),
+      useStickyStore.getState().load(),
+      useBlockStore.getState().load(),
+      usePlotStore.getState().load(),
+      useDraftStore.getState().load(),
+      useCharacterStore.getState().load(),
+      useImageStore.getState().load(),
+    ]).finally(() => {
+      setDataLoading(false)
+      startRealtime()
+    })
+    return () => stopRealtime()
+  }, [user?.id])
 
   const showToast = (msg: string) => {
     setToast(msg)
@@ -24,6 +64,18 @@ export default function App() {
 
   const handleSelectProject = (id: string) => {
     setPage({ name: 'project', id })
+  }
+
+  if (loading || dataLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <p className="text-sm text-gray-400">読み込み中...</p>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <AuthPage />
   }
 
   return (
@@ -44,15 +96,40 @@ export default function App() {
               onClick={() => setPage({ name: 'projects' })}
             />
           </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <span className="text-xs text-gray-400 hidden sm:block">{user.email}</span>
+            <button
+              className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1 rounded hover:bg-gray-100"
+              onClick={() => signOut()}
+            >
+              ログアウト
+            </button>
+          </div>
         </header>
       )}
 
-      {/* トースト */}
+      {/* 成功トースト */}
       {toast && (
         <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-green-600 text-white text-sm px-4 py-2 rounded-lg shadow-lg pointer-events-none">
           {toast}
         </div>
       )}
+
+      {/* グローバルトースト（エラー・情報） */}
+      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 items-end">
+        {toasts.map(t => (
+          <div
+            key={t.id}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg text-sm text-white max-w-xs cursor-pointer ${
+              t.type === 'error' ? 'bg-red-500' : t.type === 'success' ? 'bg-green-600' : 'bg-gray-700'
+            }`}
+            onClick={() => removeToast(t.id)}
+          >
+            <span className="shrink-0">{t.type === 'error' ? '⚠' : t.type === 'success' ? '✓' : 'ℹ'}</span>
+            <span>{t.message}</span>
+          </div>
+        ))}
+      </div>
 
       {/* メインコンテンツ */}
       <main className="flex-1 overflow-hidden">
