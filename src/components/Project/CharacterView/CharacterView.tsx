@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useCharacterStore, CHARACTER_COLORS } from '../../../store/useCharacterStore'
 import { useBlockStore } from '../../../store/useBlockStore'
+import { useImageStore } from '../../../store/useImageStore'
 import { HighlightedText } from './HighlightedText'
+import { ImageThumbnail } from '../../common/ImageThumbnail'
 
 type Props = { projectId: string }
 
@@ -11,6 +13,7 @@ export function CharacterView({ projectId }: Props) {
     parseDialoguesFromBlocks, getTagsForCharacter, getTagsForBlock,
   } = useCharacterStore()
   const { getBlocks } = useBlockStore()
+  const { getImage } = useImageStore()
 
   const [selectedCharId, setSelectedCharId] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
@@ -88,12 +91,21 @@ export function CharacterView({ projectId }: Props) {
               }`}
               onClick={() => setSelectedCharId(prev => prev === c.id ? null : c.id)}
             >
-              {/* カラーインジケーター（クリックで色変更） */}
-              <div className="relative shrink-0">
-                <div
-                  className="w-4 h-4 rounded-full border-2 border-white shadow"
-                  style={{ backgroundColor: c.color }}
-                />
+              {/* アバター: 画像があればサムネイル、なければカラードット */}
+              <div className="shrink-0">
+                {c.image_id && getImage(c.image_id) ? (
+                  <ImageThumbnail
+                    imageId={c.image_id}
+                    dataUrl={getImage(c.image_id)!.url}
+                    category="character"
+                    size="sm"
+                  />
+                ) : (
+                  <div
+                    className="w-6 h-6 rounded-full border-2 border-white shadow"
+                    style={{ backgroundColor: c.color }}
+                  />
+                )}
               </div>
 
               {editingId === c.id ? (
@@ -183,7 +195,16 @@ export function CharacterView({ projectId }: Props) {
           <>
             {/* キャラ情報ヘッダー */}
             <div className="px-5 py-3 bg-white border-b border-gray-200 shrink-0 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full" style={{ backgroundColor: selectedChar.color }} />
+              {selectedChar.image_id && getImage(selectedChar.image_id) ? (
+                <ImageThumbnail
+                  imageId={selectedChar.image_id}
+                  dataUrl={getImage(selectedChar.image_id)!.url}
+                  category="character"
+                  size="md"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full shrink-0" style={{ backgroundColor: selectedChar.color }} />
+              )}
               <div className="flex-1">
                 <p className="text-sm font-semibold text-gray-800">{selectedChar.name}</p>
                 <p className="text-xs text-gray-400">セリフ {dialogueItems.length} 件</p>

@@ -7,6 +7,7 @@ import { PlotView } from './PlotView/PlotView'
 import { CompareView } from './CompareView/CompareView'
 import { DraftView } from './DraftView/DraftView'
 import { CharacterView } from './CharacterView/CharacterView'
+import { ImageView } from './ImageView/ImageView'
 
 const TABS: { mode: ViewMode; label: string }[] = [
   { mode: 'text', label: '本文' },
@@ -15,6 +16,7 @@ const TABS: { mode: ViewMode; label: string }[] = [
   { mode: 'draft', label: '草稿' },
   { mode: 'info', label: '情報' },
   { mode: 'character', label: 'キャラ' },
+  { mode: 'image', label: '画像' },
 ]
 
 type Props = {
@@ -83,6 +85,7 @@ export function ProjectWorkspace({ projectId, onBack }: Props) {
           <DraftView projectId={projectId} initialBlockId={draftTargetBlockId} />
         )}
         {view === 'character' && <CharacterView projectId={projectId} />}
+        {view === 'image' && <ImageView projectId={projectId} />}
       </div>
     </div>
   )

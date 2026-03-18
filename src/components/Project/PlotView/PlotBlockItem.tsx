@@ -3,6 +3,8 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { PlotBlock, TextBlock } from '../../../types'
 import { usePlotStore } from '../../../store/usePlotStore'
+import { useImageStore } from '../../../store/useImageStore'
+import { ImageThumbnail } from '../../common/ImageThumbnail'
 
 type Props = {
   plotBlock: PlotBlock
@@ -14,7 +16,10 @@ type Props = {
 
 export function PlotBlockItem({ plotBlock, linkedTextBlocks, allTextBlocks, isSelected, onSelect }: Props) {
   const { updatePlotBlock, archivePlotBlock, linkBlocks, unlinkBlocks, isLinked } = usePlotStore()
+  const { getImage } = useImageStore()
   const [showLinkPicker, setShowLinkPicker] = useState(false)
+
+  const image = plotBlock.image_id ? getImage(plotBlock.image_id) : null
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: plotBlock.id,
@@ -112,6 +117,13 @@ export function PlotBlockItem({ plotBlock, linkedTextBlocks, allTextBlocks, isSe
           ✕
         </button>
       </div>
+
+      {/* 画像サムネイル（設定済みの場合） */}
+      {image && (
+        <div className="px-3 pb-1">
+          <ImageThumbnail imageId={image.id} dataUrl={image.url} category={image.category} size="sm" />
+        </div>
+      )}
 
       {/* プロット内容 */}
       <textarea
