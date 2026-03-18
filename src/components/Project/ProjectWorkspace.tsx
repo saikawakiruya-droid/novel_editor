@@ -3,6 +3,8 @@ import type { ViewMode } from '../../types'
 import { useProjectStore } from '../../store/useProjectStore'
 import { InfoView } from './InfoView'
 import { TextView } from './TextView/TextView'
+import { PlotView } from './PlotView/PlotView'
+import { CompareView } from './CompareView/CompareView'
 
 const TABS: { mode: ViewMode; label: string }[] = [
   { mode: 'text', label: '本文' },
@@ -67,12 +69,8 @@ export function ProjectWorkspace({ projectId, onBack }: Props) {
         {view === 'info' && <InfoView project={project} />}
 
         {view === 'text' && <TextView projectId={projectId} />}
-        {view === 'plot' && (
-          <Stub label="プロットビュー" phase="Phase 5" />
-        )}
-        {view === 'compare' && (
-          <Stub label="比較ビュー" phase="Phase 5" />
-        )}
+        {view === 'plot' && <PlotView projectId={projectId} />}
+        {view === 'compare' && <CompareView projectId={projectId} />}
         {view === 'draft' && (
           <Stub label="草稿ビュー" phase="Phase 6" />
         )}
