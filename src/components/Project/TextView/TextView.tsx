@@ -22,9 +22,10 @@ import { SummaryView } from './SummaryView'
 
 type Props = {
   projectId: string
+  onOpenDraft?: (blockId: string) => void
 }
 
-export function TextView({ projectId }: Props) {
+export function TextView({ projectId, onOpenDraft }: Props) {
   const { getScenes, getVisibleBlocks, addBlock, reorderBlocks, viewMode, setViewMode } = useBlockStore()
   const { getPlotBlocks, getLinkedTextBlockIds, addPlotBlock } = usePlotStore()
 
@@ -157,6 +158,7 @@ export function TextView({ projectId }: Props) {
                       scenes={scenes}
                       plotBlocks={plotBlocks}
                       plotFocused={focusPlotId !== null}
+                      onOpenDraft={onOpenDraft}
                     />
                   ))}
                 </div>

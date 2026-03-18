@@ -4,20 +4,23 @@ import { CSS } from '@dnd-kit/utilities'
 import type { TextBlock, PlotBlock } from '../../../types'
 import { useBlockStore } from '../../../store/useBlockStore'
 import { usePlotStore } from '../../../store/usePlotStore'
+import { useDraftStore } from '../../../store/useDraftStore'
 
 type Props = {
   block: TextBlock
   scenes: { id: string; title: string; color: string | null }[]
   plotBlocks: PlotBlock[]
-  // プロット絞り込み中の場合、このブロックがフォーカス対象かを示す
   plotFocused?: boolean
+  onOpenDraft?: (blockId: string) => void
 }
 
-export function BlockItem({ block, scenes, plotBlocks, plotFocused }: Props) {
+export function BlockItem({ block, scenes, plotBlocks, plotFocused, onOpenDraft }: Props) {
   const { updateBlock, archiveBlock } = useBlockStore()
   const { linkBlocks, unlinkBlocks, isLinked, getLinkedPlotBlockIds } = usePlotStore()
+  const { createDraft, hasAnyDraft, getActiveDraft } = useDraftStore()
   const [focused, setFocused] = useState(false)
   const [showPlotPicker, setShowPlotPicker] = useState(false)
+  const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -33,6 +36,27 @@ export function BlockItem({ block, scenes, plotBlocks, plotFocused }: Props) {
   const scene = scenes.find(s => s.id === block.scene_id)
   const linkedPlotIds = getLinkedPlotBlockIds(block.id)
   const linkedPlots = plotBlocks.filter(p => linkedPlotIds.includes(p.id))
+  const hasDraft = hasAnyDraft(block.id)
+  const activeDraft = getActiveDraft(block.id)
+
+  const handleSelectionChange = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
+    const t = e.currentTarget
+    if (t.selectionStart !== t.selectionEnd) {
+      setSelection({ start: t.selectionStart, end: t.selectionEnd })
+    } else {
+      setSelection(null)
+    }
+  }
+
+  const handleCreateDraft = () => {
+    if (selection && selection.start !== selection.end) {
+      const selectedText = block.content.slice(selection.start, selection.end)
+      createDraft(block.id, selectedText, selection.start, selection.end)
+    } else {
+      createDraft(block.id, block.content)
+    }
+    onOpenDraft?.(block.id)
+  }
 
   const autoResize = () => {
     const el = textareaRef.current
@@ -48,6 +72,8 @@ export function BlockItem({ block, scenes, plotBlocks, plotFocused }: Props) {
       className={`group bg-white rounded-xl border transition-all ${
         plotFocused
           ? 'border-blue-300 shadow-md ring-2 ring-blue-100'
+          : hasDraft
+          ? 'border-amber-200'
           : focused
           ? 'border-gray-300 shadow-md'
           : 'border-gray-200 hover:border-gray-300'
@@ -153,6 +179,17 @@ export function BlockItem({ block, scenes, plotBlocks, plotFocused }: Props) {
           )}
         </div>
 
+        {/* 草稿アイコン（草稿あり） */}
+        {hasDraft && (
+          <button
+            className="text-amber-400 hover:text-amber-600 text-xs shrink-0"
+            title={`草稿あり（v${activeDraft?.version ?? '?'}）`}
+            onClick={() => onOpenDraft?.(block.id)}
+          >
+            📝
+          </button>
+        )}
+
         {/* 削除ボタン */}
         <button
           className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-red-400 transition-opacity text-xs shrink-0"
@@ -165,7 +202,7 @@ export function BlockItem({ block, scenes, plotBlocks, plotFocused }: Props) {
       {/* テキストエリア */}
       <textarea
         ref={textareaRef}
-        className="w-full px-4 pb-3 pt-1 text-sm leading-relaxed bg-transparent outline-none resize-none min-h-[4rem]"
+        className="w-full px-4 pb-1 pt-1 text-sm leading-relaxed bg-transparent outline-none resize-none min-h-[4rem]"
         placeholder="本文を入力..."
         value={block.content}
         onChange={e => {
@@ -173,15 +210,27 @@ export function BlockItem({ block, scenes, plotBlocks, plotFocused }: Props) {
           autoResize()
         }}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={() => { setFocused(false); setSelection(null) }}
         onInput={autoResize}
+        onSelect={handleSelectionChange}
+        onKeyUp={handleSelectionChange}
         rows={3}
       />
 
-      {/* フッター（文字数） */}
+      {/* フッター */}
       {focused && (
-        <div className="px-4 pb-2 text-right text-xs text-gray-300">
-          {block.content.length.toLocaleString()} 字
+        <div className="px-4 pb-2 flex items-center justify-between">
+          {/* 草稿化ボタン */}
+          <button
+            className="text-xs text-amber-500 hover:text-amber-700 transition-colors"
+            onMouseDown={e => e.preventDefault()} // blur を防ぐ
+            onClick={handleCreateDraft}
+          >
+            {selection ? `📝 選択範囲を草稿化 (${selection.end - selection.start}字)` : '📝 草稿を作成'}
+          </button>
+          <span className="text-xs text-gray-300">
+            {block.content.length.toLocaleString()} 字
+          </span>
         </div>
       )}
     </div>

@@ -5,6 +5,7 @@ import { InfoView } from './InfoView'
 import { TextView } from './TextView/TextView'
 import { PlotView } from './PlotView/PlotView'
 import { CompareView } from './CompareView/CompareView'
+import { DraftView } from './DraftView/DraftView'
 
 const TABS: { mode: ViewMode; label: string }[] = [
   { mode: 'text', label: '本文' },
@@ -23,6 +24,7 @@ type Props = {
 export function ProjectWorkspace({ projectId, onBack }: Props) {
   const { projects } = useProjectStore()
   const [view, setView] = useState<ViewMode>('text')
+  const [draftTargetBlockId, setDraftTargetBlockId] = useState<string | null>(null)
 
   const project = projects.find(p => p.id === projectId)
   if (!project) {
@@ -31,6 +33,12 @@ export function ProjectWorkspace({ projectId, onBack }: Props) {
         プロジェクトが見つかりません
       </div>
     )
+  }
+
+  // 本文ビューの 📝 から草稿タブへジャンプ
+  const handleOpenDraft = (blockId: string) => {
+    setDraftTargetBlockId(blockId)
+    setView('draft')
   }
 
   return (
@@ -67,12 +75,11 @@ export function ProjectWorkspace({ projectId, onBack }: Props) {
       {/* コンテンツ */}
       <div className="flex-1 overflow-hidden">
         {view === 'info' && <InfoView project={project} />}
-
-        {view === 'text' && <TextView projectId={projectId} />}
+        {view === 'text' && <TextView projectId={projectId} onOpenDraft={handleOpenDraft} />}
         {view === 'plot' && <PlotView projectId={projectId} />}
         {view === 'compare' && <CompareView projectId={projectId} />}
         {view === 'draft' && (
-          <Stub label="草稿ビュー" phase="Phase 6" />
+          <DraftView projectId={projectId} initialBlockId={draftTargetBlockId} />
         )}
         {view === 'character' && (
           <Stub label="キャラクタービュー" phase="Phase 7" />
