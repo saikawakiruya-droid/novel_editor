@@ -1,19 +1,23 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Project } from '../types'
+import type { Project, SharedResource, SharedResourceType } from '../types'
 import { generateId } from '../lib/id'
 
 interface ProjectState {
   projects: Project[]
+  resources: SharedResource[]
   addProject: (data: Pick<Project, 'title'> & Partial<Project>) => string
   updateProject: (id: string, updates: Partial<Project>) => void
   archiveProject: (id: string) => void
+  upsertResource: (projectId: string, type: SharedResourceType, content: string) => void
+  getResource: (projectId: string, type: SharedResourceType) => SharedResource | undefined
 }
 
 export const useProjectStore = create<ProjectState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       projects: [],
+      resources: [],
 
       addProject: (data) => {
         const id = generateId()
@@ -52,6 +56,33 @@ export const useProjectStore = create<ProjectState>()(
           ),
         }))
       },
+
+      upsertResource: (projectId, type, content) => {
+        const existing = get().resources.find(
+          r => r.project_id === projectId && r.type === type
+        )
+        const now = new Date().toISOString()
+        if (existing) {
+          set(state => ({
+            resources: state.resources.map(r =>
+              r.id === existing.id ? { ...r, content, updated_at: now } : r
+            ),
+          }))
+        } else {
+          set(state => ({
+            resources: [...state.resources, {
+              id: generateId(),
+              project_id: projectId,
+              type,
+              content,
+              updated_at: now,
+            }],
+          }))
+        }
+      },
+
+      getResource: (projectId, type) =>
+        get().resources.find(r => r.project_id === projectId && r.type === type),
     }),
     { name: 'novel_editor_projects' }
   )
