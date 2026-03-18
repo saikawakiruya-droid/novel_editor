@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ViewMode } from '../../types'
 import { useProjectStore } from '../../store/useProjectStore'
 import { InfoView } from './InfoView'
+import { TextView } from './TextView/TextView'
 
 const TABS: { mode: ViewMode; label: string }[] = [
   { mode: 'text', label: '本文' },
@@ -19,7 +20,7 @@ type Props = {
 
 export function ProjectWorkspace({ projectId, onBack }: Props) {
   const { projects } = useProjectStore()
-  const [view, setView] = useState<ViewMode>('info')
+  const [view, setView] = useState<ViewMode>('text')
 
   const project = projects.find(p => p.id === projectId)
   if (!project) {
@@ -65,9 +66,7 @@ export function ProjectWorkspace({ projectId, onBack }: Props) {
       <div className="flex-1 overflow-hidden">
         {view === 'info' && <InfoView project={project} />}
 
-        {view === 'text' && (
-          <Stub label="本文ビュー" phase="Phase 4" />
-        )}
+        {view === 'text' && <TextView projectId={projectId} />}
         {view === 'plot' && (
           <Stub label="プロットビュー" phase="Phase 5" />
         )}
