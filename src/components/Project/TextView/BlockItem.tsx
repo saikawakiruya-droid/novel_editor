@@ -1,17 +1,23 @@
 import { useState, useRef } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import type { TextBlock } from '../../../types'
+import type { TextBlock, PlotBlock } from '../../../types'
 import { useBlockStore } from '../../../store/useBlockStore'
+import { usePlotStore } from '../../../store/usePlotStore'
 
 type Props = {
   block: TextBlock
   scenes: { id: string; title: string; color: string | null }[]
+  plotBlocks: PlotBlock[]
+  // プロット絞り込み中の場合、このブロックがフォーカス対象かを示す
+  plotFocused?: boolean
 }
 
-export function BlockItem({ block, scenes }: Props) {
+export function BlockItem({ block, scenes, plotBlocks, plotFocused }: Props) {
   const { updateBlock, archiveBlock } = useBlockStore()
+  const { linkBlocks, unlinkBlocks, isLinked, getLinkedPlotBlockIds } = usePlotStore()
   const [focused, setFocused] = useState(false)
+  const [showPlotPicker, setShowPlotPicker] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -25,6 +31,8 @@ export function BlockItem({ block, scenes }: Props) {
   }
 
   const scene = scenes.find(s => s.id === block.scene_id)
+  const linkedPlotIds = getLinkedPlotBlockIds(block.id)
+  const linkedPlots = plotBlocks.filter(p => linkedPlotIds.includes(p.id))
 
   const autoResize = () => {
     const el = textareaRef.current
@@ -33,18 +41,20 @@ export function BlockItem({ block, scenes }: Props) {
     el.style.height = `${el.scrollHeight}px`
   }
 
-  const charCount = block.content.length
-
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`group bg-white rounded-xl border transition-shadow ${
-        focused ? 'border-gray-300 shadow-md' : 'border-gray-200 hover:border-gray-300'
+      className={`group bg-white rounded-xl border transition-all ${
+        plotFocused
+          ? 'border-blue-300 shadow-md ring-2 ring-blue-100'
+          : focused
+          ? 'border-gray-300 shadow-md'
+          : 'border-gray-200 hover:border-gray-300'
       } ${isDragging ? 'shadow-xl' : ''}`}
     >
       {/* ブロックヘッダー */}
-      <div className="flex items-center gap-2 px-3 pt-2 pb-1">
+      <div className="flex items-center gap-2 px-3 pt-2 pb-1 flex-wrap">
         {/* ドラッグハンドル */}
         <button
           className="text-gray-300 hover:text-gray-500 cursor-grab active:cursor-grabbing touch-none shrink-0"
@@ -69,12 +79,26 @@ export function BlockItem({ block, scenes }: Props) {
           ))}
         </select>
 
-        {/* シーンカラーバー */}
         {scene?.color && (
-          <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: scene.color }}
-          />
+          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: scene.color }} />
+        )}
+
+        {/* 紐付き プロットバッジ */}
+        {linkedPlots.length > 0 && (
+          <div className="flex items-center gap-1 flex-wrap">
+            {linkedPlots.map(p => (
+              <span
+                key={p.id}
+                className="inline-flex items-center gap-1 text-xs bg-blue-50 text-blue-600 border border-blue-200 rounded px-1.5 py-0.5"
+              >
+                📋 {p.title}
+                <button
+                  className="text-blue-300 hover:text-blue-600 ml-0.5"
+                  onClick={() => unlinkBlocks(p.id, block.id)}
+                >✕</button>
+              </span>
+            ))}
+          </div>
         )}
 
         {/* 作中時間 */}
@@ -86,9 +110,52 @@ export function BlockItem({ block, scenes }: Props) {
           onClick={e => e.stopPropagation()}
         />
 
+        {/* プロット紐付けボタン */}
+        <div className="relative">
+          <button
+            className="opacity-0 group-hover:opacity-100 text-xs text-gray-400 hover:text-blue-500 transition-opacity px-1"
+            onClick={() => setShowPlotPicker(v => !v)}
+            title="プロットに紐付け"
+          >
+            📋
+          </button>
+
+          {showPlotPicker && (
+            <div className="absolute right-0 top-6 z-20 bg-white rounded-lg shadow-xl border border-gray-200 min-w-[12rem] py-1">
+              <p className="text-xs text-gray-400 px-3 py-1 border-b border-gray-100">プロットに紐付け</p>
+              {plotBlocks.length === 0 ? (
+                <p className="text-xs text-gray-400 px-3 py-2">プロットがありません</p>
+              ) : (
+                plotBlocks.map(p => {
+                  const linked = isLinked(p.id, block.id)
+                  return (
+                    <button
+                      key={p.id}
+                      className={`w-full text-left text-xs px-3 py-2 hover:bg-gray-50 flex items-center gap-2 ${
+                        linked ? 'text-blue-600 font-medium' : 'text-gray-700'
+                      }`}
+                      onClick={() => {
+                        linked ? unlinkBlocks(p.id, block.id) : linkBlocks(p.id, block.id)
+                        setShowPlotPicker(false)
+                      }}
+                    >
+                      <span className={`w-3 h-3 rounded border flex items-center justify-center shrink-0 ${
+                        linked ? 'bg-blue-500 border-blue-500' : 'border-gray-300'
+                      }`}>
+                        {linked && <span className="text-white text-[8px]">✓</span>}
+                      </span>
+                      {p.title}
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          )}
+        </div>
+
         {/* 削除ボタン */}
         <button
-          className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-red-400 transition-opacity text-xs ml-1 shrink-0"
+          className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-red-400 transition-opacity text-xs shrink-0"
           onClick={() => archiveBlock(block.id)}
         >
           ✕
@@ -114,7 +181,7 @@ export function BlockItem({ block, scenes }: Props) {
       {/* フッター（文字数） */}
       {focused && (
         <div className="px-4 pb-2 text-right text-xs text-gray-300">
-          {charCount.toLocaleString()} 字
+          {block.content.length.toLocaleString()} 字
         </div>
       )}
     </div>
