@@ -2,7 +2,7 @@
 
 export type ImageCategory = 'character' | 'landscape' | 'building' | 'other'
 export type SharedResourceType = 'worldbuilding' | 'characters' | 'storyline'
-export type ViewMode = 'text' | 'plot' | 'compare' | 'draft' | 'info' | 'character' | 'image' | 'task'
+export type ViewMode = 'text' | 'plot' | 'compare' | 'draft' | 'info' | 'character' | 'image' | 'task' | 'glossary'
 export type TaskStatus = 'todo' | 'doing' | 'done'
 
 // ==================== 付箋 ====================
@@ -160,6 +160,28 @@ export type ProjectTask = {
   scene_id: string | null
   note: string | null
   order_index: number
+  created_at: string
+  updated_at: string
+}
+
+// ==================== メモ・用語集 ====================
+
+export type BlockMemo = {
+  id: string
+  project_id: string
+  text_block_id: string
+  range_start: number
+  range_end: number
+  content: string
+  created_at: string
+  updated_at: string
+}
+
+export type GlossaryTerm = {
+  id: string
+  project_id: string
+  term: string
+  definition: string
   created_at: string
   updated_at: string
 }

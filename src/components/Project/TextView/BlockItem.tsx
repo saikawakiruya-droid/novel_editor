@@ -5,6 +5,7 @@ import type { TextBlock, PlotBlock } from '../../../types'
 import { useBlockStore } from '../../../store/useBlockStore'
 import { usePlotStore } from '../../../store/usePlotStore'
 import { useDraftStore } from '../../../store/useDraftStore'
+import { useMemoStore } from '../../../store/useMemoStore'
 
 type Props = {
   block: TextBlock
@@ -18,10 +19,15 @@ export function BlockItem({ block, scenes, plotBlocks, plotFocused, onOpenDraft 
   const { updateBlock, archiveBlock } = useBlockStore()
   const { linkBlocks, unlinkBlocks, isLinked, getLinkedPlotBlockIds } = usePlotStore()
   const { createDraft, hasAnyDraft, getActiveDraft } = useDraftStore()
+  const { getMemosForBlock, addMemo, updateMemo, deleteMemo } = useMemoStore()
   const [focused, setFocused] = useState(false)
   const [showPlotPicker, setShowPlotPicker] = useState(false)
+  const [showMemos, setShowMemos] = useState(false)
+  const [newMemoContent, setNewMemoContent] = useState('')
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  const memos = getMemosForBlock(block.id)
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: block.id,
@@ -46,6 +52,15 @@ export function BlockItem({ block, scenes, plotBlocks, plotFocused, onOpenDraft 
     } else {
       setSelection(null)
     }
+  }
+
+  const handleAddMemo = () => {
+    if (!newMemoContent.trim()) return
+    const start = selection?.start ?? 0
+    const end = selection?.end ?? block.content.length
+    addMemo(block.project_id, block.id, start, end, newMemoContent.trim())
+    setNewMemoContent('')
+    setShowMemos(true)
   }
 
   const handleCreateDraft = () => {
@@ -179,6 +194,19 @@ export function BlockItem({ block, scenes, plotBlocks, plotFocused, onOpenDraft 
           )}
         </div>
 
+        {/* メモバッジ */}
+        <button
+          className={`text-xs shrink-0 transition-opacity ${
+            memos.length > 0
+              ? 'text-yellow-500 hover:text-yellow-700'
+              : 'opacity-0 group-hover:opacity-100 text-gray-300 hover:text-yellow-500'
+          }`}
+          title={`メモ ${memos.length} 件`}
+          onClick={() => setShowMemos(v => !v)}
+        >
+          💬{memos.length > 0 && <span className="ml-0.5">{memos.length}</span>}
+        </button>
+
         {/* 草稿アイコン（草稿あり） */}
         {hasDraft && (
           <button
@@ -219,18 +247,79 @@ export function BlockItem({ block, scenes, plotBlocks, plotFocused, onOpenDraft 
 
       {/* フッター */}
       {focused && (
-        <div className="px-4 pb-2 flex items-center justify-between">
-          {/* 草稿化ボタン */}
-          <button
-            className="text-xs text-amber-500 hover:text-amber-700 transition-colors"
-            onMouseDown={e => e.preventDefault()} // blur を防ぐ
-            onClick={handleCreateDraft}
-          >
-            {selection ? `📝 選択範囲を草稿化 (${selection.end - selection.start}字)` : '📝 草稿を作成'}
-          </button>
+        <div className="px-4 pb-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            {/* 草稿化ボタン */}
+            <button
+              className="text-xs text-amber-500 hover:text-amber-700 transition-colors"
+              onMouseDown={e => e.preventDefault()}
+              onClick={handleCreateDraft}
+            >
+              {selection ? `📝 選択範囲を草稿化 (${selection.end - selection.start}字)` : '📝 草稿を作成'}
+            </button>
+            {/* メモ追加ボタン */}
+            <button
+              className="text-xs text-yellow-500 hover:text-yellow-700 transition-colors"
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => setShowMemos(true)}
+            >
+              💬 メモを追加
+            </button>
+          </div>
           <span className="text-xs text-gray-300">
             {block.content.length.toLocaleString()} 字
           </span>
+        </div>
+      )}
+
+      {/* メモパネル */}
+      {showMemos && (
+        <div className="border-t border-yellow-100 bg-yellow-50 rounded-b-xl px-4 py-3 space-y-2">
+          {/* メモ一覧 */}
+          {memos.map(memo => (
+            <div key={memo.id} className="flex items-start gap-2 group/memo">
+              <textarea
+                className="flex-1 text-xs bg-white border border-yellow-200 rounded-lg px-2 py-1.5 outline-none focus:border-yellow-400 resize-none"
+                rows={2}
+                value={memo.content}
+                onChange={e => updateMemo(memo.id, e.target.value)}
+              />
+              {memo.range_start !== 0 || memo.range_end !== block.content.length ? (
+                <span className="text-xs text-yellow-600 shrink-0 mt-1">
+                  {block.content.slice(memo.range_start, memo.range_end).slice(0, 12)}…
+                </span>
+              ) : null}
+              <button
+                className="opacity-0 group-hover/memo:opacity-100 text-yellow-300 hover:text-red-400 text-xs shrink-0 mt-1"
+                onClick={() => deleteMemo(memo.id)}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+
+          {/* 新規メモ入力 */}
+          <div className="flex gap-2">
+            <input
+              className="flex-1 text-xs bg-white border border-yellow-200 rounded-lg px-2 py-1.5 outline-none focus:border-yellow-400"
+              placeholder={selection ? `「${block.content.slice(selection.start, selection.end).slice(0, 15)}…」へのメモ` : 'メモを入力...'}
+              value={newMemoContent}
+              onChange={e => setNewMemoContent(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleAddMemo()}
+            />
+            <button
+              className="text-xs bg-yellow-400 hover:bg-yellow-500 text-white px-2 py-1 rounded-lg"
+              onClick={handleAddMemo}
+            >
+              追加
+            </button>
+            <button
+              className="text-xs text-yellow-400 hover:text-yellow-600"
+              onClick={() => setShowMemos(false)}
+            >
+              閉じる
+            </button>
+          </div>
         </div>
       )}
     </div>
