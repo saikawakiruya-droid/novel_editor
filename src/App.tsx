@@ -3,6 +3,7 @@ import { Dashboard } from './components/Dashboard/Dashboard'
 import { ProjectList } from './components/ProjectList/ProjectList'
 import { ProjectWorkspace } from './components/Project/ProjectWorkspace'
 import { AuthPage } from './components/Auth/AuthPage'
+import { HelpPage } from './components/Help/HelpPage'
 import { useAuthStore } from './store/useAuthStore'
 import { useToastStore } from './store/useToastStore'
 import { startRealtime, stopRealtime } from './lib/realtime'
@@ -18,6 +19,7 @@ type Page =
   | { name: 'dashboard' }
   | { name: 'projects' }
   | { name: 'project'; id: string }
+  | { name: 'help' }
 
 export default function App() {
   const { user, loading, init, signOut } = useAuthStore()
@@ -97,6 +99,17 @@ export default function App() {
             />
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <button
+              className={`text-xs px-2 py-1 rounded transition-colors ${
+                page.name === 'help'
+                  ? 'bg-gray-100 text-gray-700 font-medium'
+                  : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'
+              }`}
+              onClick={() => setPage({ name: 'help' })}
+              title="使い方"
+            >
+              使い方
+            </button>
             <span className="text-xs text-gray-400 hidden sm:block">{user.email}</span>
             <button
               className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1 rounded hover:bg-gray-100"
@@ -147,6 +160,7 @@ export default function App() {
             onBack={() => setPage({ name: 'projects' })}
           />
         )}
+        {page.name === 'help' && <HelpPage />}
       </main>
     </div>
   )
