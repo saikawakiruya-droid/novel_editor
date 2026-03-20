@@ -2,7 +2,8 @@
 
 export type ImageCategory = 'character' | 'landscape' | 'building' | 'other'
 export type SharedResourceType = 'worldbuilding' | 'characters' | 'storyline'
-export type ViewMode = 'text' | 'plot' | 'compare' | 'draft' | 'info' | 'character' | 'image'
+export type ViewMode = 'text' | 'plot' | 'compare' | 'draft' | 'info' | 'character' | 'image' | 'task'
+export type TaskStatus = 'todo' | 'doing' | 'done'
 
 // ==================== 付箋 ====================
 
@@ -145,6 +146,22 @@ export type Image = {
   category: ImageCategory
   caption: string | null
   created_at: string
+}
+
+// ==================== タスク ====================
+
+export type ProjectTask = {
+  id: string
+  project_id: string
+  title: string
+  status: TaskStatus
+  deadline: string | null
+  plot_block_id: string | null
+  scene_id: string | null
+  note: string | null
+  order_index: number
+  created_at: string
+  updated_at: string
 }
 
 // ==================== ビュー ====================
