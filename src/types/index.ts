@@ -2,7 +2,7 @@
 
 export type ImageCategory = 'character' | 'landscape' | 'building' | 'other'
 export type SharedResourceType = 'worldbuilding' | 'characters' | 'storyline'
-export type ViewMode = 'text' | 'plot' | 'compare' | 'draft' | 'info' | 'character' | 'image' | 'task' | 'glossary' | 'collab'
+export type ViewMode = 'text' | 'plot' | 'compare' | 'draft' | 'info' | 'character' | 'image' | 'task' | 'glossary' | 'collab' | 'print'
 export type TaskStatus = 'todo' | 'doing' | 'done'
 
 // ==================== 付箋 ====================

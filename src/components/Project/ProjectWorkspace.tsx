@@ -11,6 +11,7 @@ import { ImageView } from './ImageView/ImageView'
 import { TaskView } from './TaskView/TaskView'
 import { GlossaryView } from './GlossaryView/GlossaryView'
 import { CollabView } from './CollabView/CollabView'
+import { PrintView } from './PrintView/PrintView'
 
 const TABS: { mode: ViewMode; label: string }[] = [
   { mode: 'text', label: '本文' },
@@ -23,6 +24,7 @@ const TABS: { mode: ViewMode; label: string }[] = [
   { mode: 'task', label: 'タスク' },
   { mode: 'glossary', label: '用語集' },
   { mode: 'collab', label: 'コラボ' },
+  { mode: 'print', label: '製本' },
 ]
 
 type Props = {
@@ -95,6 +97,7 @@ export function ProjectWorkspace({ projectId, onBack }: Props) {
         {view === 'task' && <TaskView projectId={projectId} />}
         {view === 'glossary' && <GlossaryView projectId={projectId} />}
         {view === 'collab' && <CollabView projectId={projectId} />}
+        {view === 'print' && <PrintView projectId={projectId} />}
       </div>
     </div>
   )
