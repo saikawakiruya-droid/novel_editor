@@ -4,8 +4,10 @@ import { useBlockStore } from '../../../store/useBlockStore'
 import { useImageStore } from '../../../store/useImageStore'
 import { HighlightedText } from './HighlightedText'
 import { ImageThumbnail } from '../../common/ImageThumbnail'
+import { CharacterRelationGraph } from './CharacterRelationGraph'
 
 type Props = { projectId: string }
+type CharViewMode = 'list' | 'relation'
 
 export function CharacterView({ projectId }: Props) {
   const {
@@ -19,6 +21,7 @@ export function CharacterView({ projectId }: Props) {
   const [newName, setNewName] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [parseMsg, setParseMsg] = useState<string | null>(null)
+  const [viewMode, setViewMode] = useState<CharViewMode>('list')
 
   const characters = getCharacters(projectId)
   const blocks = getBlocks(projectId)
@@ -55,7 +58,34 @@ export function CharacterView({ projectId }: Props) {
   }
 
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* ツールバー */}
+      <div className="flex items-center px-4 py-2 border-b border-gray-200 bg-white shrink-0">
+        <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5">
+          {(['list', 'relation'] as const).map(mode => (
+            <button
+              key={mode}
+              className={`px-3 py-1 text-xs rounded-md transition-colors ${
+                viewMode === mode
+                  ? 'bg-white text-gray-800 shadow-sm font-medium'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+              onClick={() => setViewMode(mode)}
+            >
+              {mode === 'list' ? 'キャラクター' : '関係図'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 関係図ビュー */}
+      {viewMode === 'relation' && (
+        <CharacterRelationGraph projectId={projectId} />
+      )}
+
+      {/* キャラクター一覧ビュー */}
+      {viewMode === 'list' && (
+      <div className="flex flex-1 overflow-hidden">
       {/* 左: キャラクター一覧 */}
       <div className="w-60 shrink-0 flex flex-col border-r border-gray-200 bg-white">
         <div className="px-3 py-3 border-b border-gray-100">
@@ -249,6 +279,8 @@ export function CharacterView({ projectId }: Props) {
           </>
         )}
       </div>
+      </div>
+      )}
     </div>
   )
 }

@@ -10,13 +10,16 @@ import {
 import { usePlotStore } from '../../../store/usePlotStore'
 import { useBlockStore } from '../../../store/useBlockStore'
 import { PlotBlockItem } from './PlotBlockItem'
+import { PlotTimeline } from './PlotTimeline'
 
 type Props = { projectId: string }
+type PlotViewMode = 'list' | 'timeline'
 
 export function PlotView({ projectId }: Props) {
   const { getPlotBlocks, addPlotBlock, reorderPlotBlocks, getLinkedTextBlockIds } = usePlotStore()
   const { getBlocks } = useBlockStore()
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>(null)
+  const [viewMode, setViewMode] = useState<PlotViewMode>('list')
 
   const plotBlocks = getPlotBlocks(projectId)
   const allTextBlocks = getBlocks(projectId)
@@ -38,20 +41,76 @@ export function PlotView({ projectId }: Props) {
   const linkedTextBlocks = allTextBlocks.filter(b => linkedIds.has(b.id))
 
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* ツールバー */}
+      <div className="flex items-center justify-between px-4 py-2 border-b border-gray-200 bg-white shrink-0">
+        {/* ビュー切り替えタブ */}
+        <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5">
+          {(['list', 'timeline'] as const).map(mode => (
+            <button
+              key={mode}
+              className={`px-3 py-1 text-xs rounded-md transition-colors ${
+                viewMode === mode
+                  ? 'bg-white text-gray-800 shadow-sm font-medium'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+              onClick={() => setViewMode(mode)}
+            >
+              {mode === 'list' ? 'リスト' : 'タイムライン'}
+            </button>
+          ))}
+        </div>
+
+        <button
+          className="text-xs text-gray-400 hover:text-gray-700"
+          onClick={() => {
+            const id = addPlotBlock(projectId)
+            setSelectedPlotId(id)
+          }}
+        >
+          + 追加
+        </button>
+      </div>
+
+      {/* タイムラインビュー */}
+      {viewMode === 'timeline' && (
+        <div className="flex flex-col flex-1 overflow-hidden">
+          <PlotTimeline
+            projectId={projectId}
+            selectedPlotId={selectedPlotId}
+            onSelect={id => setSelectedPlotId(prev => prev === id ? null : id)}
+          />
+
+          {/* 選択プロットの本文（タイムライン下部） */}
+          {selectedPlotId && (
+            <div className="border-t border-gray-200 bg-gray-50 h-56 overflow-y-auto px-5 py-3 shrink-0">
+              <p className="text-xs font-semibold text-gray-500 mb-2">
+                「{plotBlocks.find(p => p.id === selectedPlotId)?.title}」に紐づく本文
+                （{linkedTextBlocks.length} ブロック）
+              </p>
+              {linkedTextBlocks.length === 0 ? (
+                <p className="text-xs text-gray-400">紐づく本文ブロックがありません</p>
+              ) : (
+                <div className="space-y-2">
+                  {linkedTextBlocks.map(tb => (
+                    <div key={tb.id} className="bg-white rounded-lg border border-gray-200 px-3 py-2">
+                      <p className="text-xs text-gray-700 leading-relaxed line-clamp-2">{tb.content}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* リストビュー */}
+      {viewMode === 'list' && (
+      <div className="flex flex-1 overflow-hidden">
       {/* 左列: プロットブロック */}
       <div className="w-80 shrink-0 flex flex-col border-r border-gray-200 bg-white">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
           <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">プロット</span>
-          <button
-            className="text-xs text-gray-400 hover:text-gray-700"
-            onClick={() => {
-              const id = addPlotBlock(projectId)
-              setSelectedPlotId(id)
-            }}
-          >
-            + 追加
-          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 py-3">
@@ -133,6 +192,8 @@ export function PlotView({ projectId }: Props) {
           </div>
         )}
       </div>
+      </div>
+      )}
     </div>
   )
 }
