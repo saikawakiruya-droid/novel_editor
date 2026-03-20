@@ -2,7 +2,7 @@
 
 export type ImageCategory = 'character' | 'landscape' | 'building' | 'other'
 export type SharedResourceType = 'worldbuilding' | 'characters' | 'storyline'
-export type ViewMode = 'text' | 'plot' | 'compare' | 'draft' | 'info' | 'character' | 'image' | 'task' | 'glossary'
+export type ViewMode = 'text' | 'plot' | 'compare' | 'draft' | 'info' | 'character' | 'image' | 'task' | 'glossary' | 'collab'
 export type TaskStatus = 'todo' | 'doing' | 'done'
 
 // ==================== 付箋 ====================
@@ -162,6 +162,30 @@ export type ProjectTask = {
   order_index: number
   created_at: string
   updated_at: string
+}
+
+// ==================== 共同執筆 ====================
+
+export type MemberRole = 'admin' | 'editor' | 'viewer'
+
+export type ProjectMember = {
+  id: string
+  project_id: string
+  user_id: string
+  email: string
+  role: MemberRole
+  joined_at: string
+}
+
+export type BlockComment = {
+  id: string
+  project_id: string
+  text_block_id: string | null
+  user_id: string
+  author_email: string
+  content: string
+  is_resolved: boolean
+  created_at: string
 }
 
 // ==================== メモ・用語集 ====================

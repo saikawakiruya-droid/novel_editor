@@ -16,6 +16,7 @@ import { useCharacterStore } from './store/useCharacterStore'
 import { useImageStore } from './store/useImageStore'
 import { useTaskStore } from './store/useTaskStore'
 import { useMemoStore } from './store/useMemoStore'
+import { useCollabStore } from './store/useCollabStore'
 
 type Page =
   | { name: 'dashboard' }
@@ -51,6 +52,7 @@ export default function App() {
       useImageStore.getState().load(),
       useTaskStore.getState().load(),
       useMemoStore.getState().load(),
+      useCollabStore.getState().load(),
     ]).finally(() => {
       setDataLoading(false)
       startRealtime()
