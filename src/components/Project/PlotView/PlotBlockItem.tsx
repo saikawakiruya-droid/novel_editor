@@ -5,6 +5,7 @@ import type { PlotBlock, TextBlock } from '../../../types'
 import { usePlotStore } from '../../../store/usePlotStore'
 import { useImageStore } from '../../../store/useImageStore'
 import { ImageThumbnail } from '../../common/ImageThumbnail'
+import { PlotSplitModal } from './PlotSplitModal'
 
 type Props = {
   plotBlock: PlotBlock
@@ -18,6 +19,7 @@ export function PlotBlockItem({ plotBlock, linkedTextBlocks, allTextBlocks, isSe
   const { updatePlotBlock, archivePlotBlock, linkBlocks, unlinkBlocks, isLinked } = usePlotStore()
   const { getImage } = useImageStore()
   const [showLinkPicker, setShowLinkPicker] = useState(false)
+  const [showSplitModal, setShowSplitModal] = useState(false)
 
   const image = plotBlock.image_id ? getImage(plotBlock.image_id) : null
 
@@ -110,6 +112,15 @@ export function PlotBlockItem({ plotBlock, linkedTextBlocks, allTextBlocks, isSe
           )}
         </div>
 
+        {/* 分割ボタン */}
+        <button
+          className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-blue-400 text-xs shrink-0"
+          onClick={e => { e.stopPropagation(); setShowSplitModal(true) }}
+          title="ブロックを分割"
+        >
+          ✂
+        </button>
+
         <button
           className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-red-400 text-xs shrink-0"
           onClick={e => { e.stopPropagation(); archivePlotBlock(plotBlock.id) }}
@@ -134,6 +145,15 @@ export function PlotBlockItem({ plotBlock, linkedTextBlocks, allTextBlocks, isSe
         onClick={e => e.stopPropagation()}
         rows={2}
       />
+
+      {/* 分割モーダル */}
+      {showSplitModal && (
+        <PlotSplitModal
+          plotBlock={plotBlock}
+          linkedTextBlocks={linkedTextBlocks}
+          onClose={() => setShowSplitModal(false)}
+        />
+      )}
     </div>
   )
 }

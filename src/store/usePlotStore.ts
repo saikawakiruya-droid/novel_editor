@@ -4,6 +4,8 @@ import { generateId } from '../lib/id'
 import { supabase } from '../lib/supabase'
 import { logError } from '../lib/db'
 
+type SplitLinksAssignment = Record<string, 'first' | 'second' | 'both'>
+
 interface PlotState {
   plotBlocks: PlotBlock[]
   links: BlockPlotLink[]
@@ -14,6 +16,12 @@ interface PlotState {
   updatePlotBlock: (id: string, updates: Partial<PlotBlock>) => void
   archivePlotBlock: (id: string) => void
   reorderPlotBlocks: (projectId: string, orderedIds: string[]) => void
+  splitPlotBlock: (
+    originalId: string,
+    first: { title: string | null; content: string },
+    second: { title: string | null; content: string },
+    linksAssignment: SplitLinksAssignment
+  ) => void
 
   linkBlocks: (plotBlockId: string, textBlockId: string) => void
   unlinkBlocks: (plotBlockId: string, textBlockId: string) => void
@@ -80,6 +88,105 @@ export const usePlotStore = create<PlotState>()((set, get) => ({
       .then(({ error }) => { if (error) logError('archivePlotBlock', error) })
     supabase.from('block_plot_links').delete().eq('plot_block_id', id)
       .then(({ error }) => { if (error) logError('archivePlotBlock/links', error) })
+  },
+
+  splitPlotBlock: (originalId, first, second, linksAssignment) => {
+    const s = get()
+    const original = s.plotBlocks.find(p => p.id === originalId)
+    if (!original) return
+
+    const now = new Date().toISOString()
+    const firstId = generateId()
+    const secondId = generateId()
+
+    // Determine insertion position from sorted order (handles index gaps)
+    const allSorted = s.plotBlocks
+      .filter(p => p.project_id === original.project_id && !p.is_archived)
+      .sort((a, b) => a.order_index - b.order_index)
+    const originalPos = allSorted.findIndex(p => p.id === originalId)
+    const siblings = allSorted.filter(p => p.id !== originalId)
+
+    // New order: insert first and second at original's position
+    const newOrderedIds = [
+      ...siblings.slice(0, originalPos).map(p => p.id),
+      firstId,
+      secondId,
+      ...siblings.slice(originalPos).map(p => p.id),
+    ]
+
+    const firstBlock: PlotBlock = {
+      id: firstId,
+      project_id: original.project_id,
+      title: first.title,
+      content: first.content,
+      order_index: newOrderedIds.indexOf(firstId),
+      image_id: original.image_id,
+      is_archived: false,
+      created_at: now,
+      updated_at: now,
+    }
+
+    const secondBlock: PlotBlock = {
+      id: secondId,
+      project_id: original.project_id,
+      title: second.title,
+      content: second.content,
+      order_index: newOrderedIds.indexOf(secondId),
+      image_id: null,
+      is_archived: false,
+      created_at: now,
+      updated_at: now,
+    }
+
+    // Build new links from old links
+    const oldLinks = s.links.filter(l => l.plot_block_id === originalId)
+    const newLinks: BlockPlotLink[] = []
+    for (const link of oldLinks) {
+      const assignment = linksAssignment[link.text_block_id] ?? 'first'
+      if (assignment === 'first' || assignment === 'both') {
+        newLinks.push({ ...link, id: generateId(), plot_block_id: firstId, created_at: now })
+      }
+      if (assignment === 'second' || assignment === 'both') {
+        newLinks.push({ ...link, id: generateId(), plot_block_id: secondId, created_at: now })
+      }
+    }
+
+    set(state => ({
+      plotBlocks: [
+        ...state.plotBlocks
+          .filter(p => p.id !== originalId)
+          .map(p => {
+            const newIdx = newOrderedIds.indexOf(p.id)
+            return newIdx >= 0 ? { ...p, order_index: newIdx } : p
+          }),
+        firstBlock,
+        secondBlock,
+      ],
+      links: [
+        ...state.links.filter(l => l.plot_block_id !== originalId),
+        ...newLinks,
+      ],
+    }))
+
+    // Persist
+    supabase.from('plot_blocks').update({ is_archived: true }).eq('id', originalId)
+      .then(({ error }) => { if (error) logError('splitPlotBlock/archive', error) })
+    supabase.from('plot_blocks').insert([firstBlock, secondBlock])
+      .then(({ error }) => { if (error) logError('splitPlotBlock/insert', error) })
+    supabase.from('block_plot_links').delete().eq('plot_block_id', originalId)
+      .then(({ error }) => { if (error) logError('splitPlotBlock/deleteLinks', error) })
+    if (newLinks.length > 0) {
+      supabase.from('block_plot_links').insert(newLinks)
+        .then(({ error }) => { if (error) logError('splitPlotBlock/insertLinks', error) })
+    }
+    // Re-index siblings in DB
+    siblings.forEach(p => {
+      const newIdx = newOrderedIds.indexOf(p.id)
+      if (newIdx !== p.order_index) {
+        supabase.from('plot_blocks').update({ order_index: newIdx }).eq('id', p.id)
+          .then(({ error }) => { if (error) logError('splitPlotBlock/reorder', error) })
+      }
+    })
   },
 
   reorderPlotBlocks: (projectId, orderedIds) => {
