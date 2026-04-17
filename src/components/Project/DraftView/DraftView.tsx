@@ -129,8 +129,6 @@ export function DraftView({ projectId, initialBlockId }: Props) {
                     className="w-full text-sm leading-relaxed outline-none resize-none bg-gray-50 rounded-lg px-3 py-2 border border-gray-100 focus:border-gray-300"
                     value={draft.content}
                     onChange={e => {
-                      useDraftStore.getState().drafts
-                      // 直接更新（store の updateNote は note 用なので content は set で更新）
                       useDraftStore.setState(state => ({
                         drafts: state.drafts.map(d =>
                           d.id === draft.id ? { ...d, content: e.target.value } : d

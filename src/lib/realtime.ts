@@ -7,6 +7,9 @@ import { usePlotStore } from '../store/usePlotStore'
 import { useDraftStore } from '../store/useDraftStore'
 import { useCharacterStore } from '../store/useCharacterStore'
 import { useImageStore } from '../store/useImageStore'
+import { useTaskStore } from '../store/useTaskStore'
+import { useMemoStore } from '../store/useMemoStore'
+import { useCollabStore } from '../store/useCollabStore'
 
 let channel: RealtimeChannel | null = null
 
@@ -24,6 +27,11 @@ const TABLE_LOADERS: Record<string, () => Promise<void>> = {
   characters:       () => useCharacterStore.getState().load(),
   dialogue_tags:    () => useCharacterStore.getState().load(),
   images:           () => useImageStore.getState().load(),
+  project_tasks:    () => useTaskStore.getState().load(),
+  block_memos:      () => useMemoStore.getState().load(),
+  glossary_terms:   () => useMemoStore.getState().load(),
+  project_members:  () => useCollabStore.getState().load(),
+  block_comments:   () => useCollabStore.getState().load(),
 }
 
 // 短時間に同じテーブルが複数回変更されたとき、リロードをまとめる
