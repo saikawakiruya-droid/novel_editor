@@ -25,7 +25,7 @@ type Page =
   | { name: 'help' }
 
 export default function App() {
-  const { user, loading, init, signOut } = useAuthStore()
+  const { user, loading, init, signOut, passwordRecovery } = useAuthStore()
   const { toasts, removeToast } = useToastStore()
   const [page, setPage] = useState<Page>({ name: 'dashboard' })
   const [toast, setToast] = useState<string | null>(null)
@@ -82,7 +82,7 @@ export default function App() {
     )
   }
 
-  if (!user) {
+  if (!user || passwordRecovery) {
     return <AuthPage />
   }
 
