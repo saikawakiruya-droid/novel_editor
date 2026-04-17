@@ -92,6 +92,9 @@ export default function App() {
       {page.name !== 'project' && (
         <header className="flex items-center gap-4 px-4 py-2 bg-white border-b border-gray-200 shrink-0">
           <span className="font-bold text-gray-800 text-sm tracking-wide">novel editor</span>
+          {import.meta.env.DEV && (
+            <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-orange-100 text-orange-600 border border-orange-200">DEV</span>
+          )}
           <nav className="flex gap-1 ml-4">
             <NavBtn
               label="ダッシュボード"
