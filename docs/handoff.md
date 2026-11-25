@@ -4,6 +4,15 @@
 
 ---
 
+## 現在地（2026-11-26）: novel_desk へ移行
+
+- 本リポジトリ（novel_editor、現行 Supabase 版）は**流用元として凍結**
+- 2026-11-09 に「ローカル個人用ツールとして全面作り直し」を決定。開発は新リポジトリ `novel_desk`（開発用ドライブ）で行う
+- **次の会話は `docs/decisions.md` と novel_desk 側の docs（progress.md / workflow.md / docs/handoff.md など）を読むこと**
+- 以下の内容は現行 Supabase 版の経緯として残している
+
+---
+
 ## プロジェクト概要
 
 小説・物語制作Webアプリ「novel_editor」を開発中。
