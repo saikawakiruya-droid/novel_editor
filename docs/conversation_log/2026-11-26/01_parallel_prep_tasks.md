@@ -32,3 +32,11 @@
 - docs/research/2026-11-26_history_audit.md, docs/research/2026-11-26_reuse_inventory.md(新規)
 - _tmp/local_data_model.md(新規・未コミット)
 - docs/conversation_log/2026-11-26/01_parallel_prep_tasks.md(本ファイル)
+
+## 追記: 構成を issue 化(novel_desk の private リポジトリを新規作成)
+- novel_desk は GitHub に無く、D: も未接続のため、先に構成を決めて issue にすることにした
+- 起票先: 新規 private リポジトリ `novel_desk`(空)。ユーザーが選択
+- 起票内容: 子 issue 40件(#1〜#40)+ Phase 0〜10 の親 epic 11件(#41〜#51)。Phase 1(実装済み)の5件は closed で記録
+- ユーザー判断待ちの項目は `decision` ラベル(U0、個人情報の整理方針、U1〜U13、アーカイブ方針、U8、U7)
+- 下書き: `_tmp/issues_draft.md`(使い捨て領域のまま。昇格・削除はユーザー確認後)
+- 未実施: D: 上の novel_desk の初回 push(issue 起票済み・実行はユーザー判断)
