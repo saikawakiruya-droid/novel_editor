@@ -1,0 +1,34 @@
+# 2026-11-26 セッション01: 決定不要の準備作業をサブエージェントで並列実行
+
+開始: 2026-11-26
+
+## 依頼
+- 前の会話の把握(会話ログと decisions.md から復元)
+- 「ユーザーの決定なしにできる作業をまとめて、モデルを分けたサブエージェントで実行」
+
+## 状況
+- D: ドライブ(開発用SSD)が未接続のため、novel_desk 側は触れない。旧リポジトリ内で完結する作業のみ実施
+
+## 作業の要点(4並列)
+| 作業 | モデル | 成果物 | コミット |
+|---|---|---|---|
+| 管理ファイルへの移行注記 | haiku | progress.md / workflow.md / docs/handoff.md | c697567 |
+| 履歴・作業ツリーの個人情報点検 | haiku | docs/research/2026-11-26_history_audit.md | cba0dcf |
+| src の流用可否の棚卸し(52ファイル) | sonnet | docs/research/2026-11-26_reuse_inventory.md | 8bd11c1 |
+| ローカル保存データモデルのたたき台 | opus | _tmp/local_data_model.md(使い捨て領域のためコミットしない) | — |
+
+## 結果の要点
+- 点検: 過去コミットの author/committer に個人名・メール、履歴に Supabase anon key とプロジェクトURL、`docs/my_guide.md:30` にローカルパス。セッションURL・トークン・Windowsパスは無し
+- 棚卸し: 流用可9 / 依存除去12 / 捨てる8 / UI作り直し23。循環依存は実質なし
+- データモデル案: 1プロジェクト=1フォルダ、JSONは種別ごと、原子的書き込み+.bak+スナップショット、会話文タグ・インラインメモは本文ブロック内に保持、付箋はキャンバスノード(is_frame で枠)
+
+## 未決事項(ユーザー判断待ち)
+- 履歴を渡す場合の方法(git archive / 別リポジトリ)、Supabase anon key のローテーション、my_guide.md のパス修正、debug_log.txt の追跡除外、GitHubユーザー名の扱い、`git config --local` の noreply 設定
+- データモデル案 U0〜U13(U0: novel_desk Phase 1 の保存形式とのすり合わせ。U1 書き出し手段、U2 本文を .md に分けるか、U3 データ置き場、U5 命名、U6 時系列の並べ替えキー、U7 草稿の全文コピー、U8 プロット間・本文間の線)
+- アーカイブの扱い、単一/複数作品の方針
+
+## 作成・変更ファイル
+- progress.md, workflow.md, docs/handoff.md(更新)
+- docs/research/2026-11-26_history_audit.md, docs/research/2026-11-26_reuse_inventory.md(新規)
+- _tmp/local_data_model.md(新規・未コミット)
+- docs/conversation_log/2026-11-26/01_parallel_prep_tasks.md(本ファイル)
