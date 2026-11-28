@@ -47,3 +47,7 @@
 - E: 上の novel_desk を読み取りで確認: ブランチ develop、5コミット、リモートなし、Phase 1 完了(動作確認済み)
 - novel_desk の workflow.md(N2-1〜N3-9)と、GitHub に起票した issue の Phase 分けがずれている
 - CLAUDE.md の許可ドライブは D: のまま。E: は現状「参照のみ」の扱い(ユーザーの判断待ち)
+- ユーザーが E: の使用を許可。メモリに記録(ラベル Dev で判断)。CLAUDE.md は未変更
+- novel_desk の実装を確認: ストアは useDocStore 1本、保存は 1作品=1 JSON(server/api.mjs)。データモデル案(複数ファイル分割・ストア別)とは前提が違う
+- GitHub の issue を修正: 子 issue に novel_desk の workflow ID(N1-1〜N3-9)を付与、ストア移植の issue(#14〜#21)を「useDocStore / types.ts への追加」に改題して理由をコメント、不足していた N2-2 を #52 として追加。#25(U8)には、N1-4 で「同種=流れ」が実装済みである旨をコメント
+- 作業を止めて確認待ちにしたもの: GitHub への初回 push、機能要件の聞き取り、Phase 2 の着手
