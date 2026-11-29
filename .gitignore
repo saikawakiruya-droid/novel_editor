@@ -27,3 +27,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 調査・個人用メモ(公開しない)
+debug_log.txt
+docs/my_guide.md
+docs/handoff.md
+docs/linux_reference.md
+docs/sql_reference.md
+docs/research/
